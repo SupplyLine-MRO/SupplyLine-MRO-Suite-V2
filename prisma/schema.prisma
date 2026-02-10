@@ -1,0 +1,210 @@
+// Prisma schema for SupplyLine MRO Suite V2
+// SECURITY: All sensitive fields are encrypted at application layer
+// PERFORMANCE: Indexes on frequently queried columns
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  passwordHash      String    @map("password_hash")
+  firstName         String    @map("first_name")
+  lastName          String    @map("last_name")
+  role              String    @default("viewer") // admin, manager, technician, viewer
+  isActive          Boolean   @default(true) @map("is_active")
+  emailVerified     Boolean   @default(false) @map("email_verified")
+  lastLoginAt       DateTime? @map("last_login_at")
+  passwordChangedAt DateTime  @default(now()) @map("password_changed_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  purchaseOrders PurchaseOrder[]
+  workOrders     WorkOrder[]
+  auditLogs      AuditLog[]
+
+  @@index([email])
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model Part {
+  id              String   @id @default(uuid())
+  partNumber      String   @unique @map("part_number")
+  name            String
+  description     String?
+  category        String
+  manufacturer    String?
+  unitCost        Decimal  @map("unit_cost") @db.Decimal(12, 2)
+  quantityOnHand  Int      @default(0) @map("quantity_on_hand")
+  reorderPoint    Int      @default(0) @map("reorder_point")
+  reorderQuantity Int      @default(0) @map("reorder_quantity")
+  location        String?  // warehouse location
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  purchaseOrderItems PurchaseOrderItem[]
+  workOrderParts     WorkOrderPart[]
+
+  @@index([partNumber])
+  @@index([category])
+  @@index([quantityOnHand])
+  @@map("parts")
+}
+
+model Supplier {
+  id             String   @id @default(uuid())
+  name           String
+  contactName    String?  @map("contact_name")
+  contactEmail   String?  @map("contact_email") // Encrypted at app layer
+  contactPhone   String?  @map("contact_phone") // Encrypted at app layer
+  address        String?  // Encrypted at app layer
+  rating         Decimal? @db.Decimal(3, 2)
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  purchaseOrders PurchaseOrder[]
+
+  @@index([name])
+  @@map("suppliers")
+}
+
+model PurchaseOrder {
+  id           String   @id @default(uuid())
+  orderNumber  String   @unique @map("order_number")
+  supplierId   String   @map("supplier_id")
+  createdById  String   @map("created_by_id")
+  status       String   @default("draft") // draft, submitted, approved, received, cancelled
+  totalAmount  Decimal  @map("total_amount") @db.Decimal(14, 2)
+  notes        String?
+  approvedAt   DateTime? @map("approved_at")
+  receivedAt   DateTime? @map("received_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  supplier  Supplier            @relation(fields: [supplierId], references: [id])
+  createdBy User                @relation(fields: [createdById], references: [id])
+  items     PurchaseOrderItem[]
+
+  @@index([orderNumber])
+  @@index([supplierId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id              String  @id @default(uuid())
+  purchaseOrderId String  @map("purchase_order_id")
+  partId          String  @map("part_id")
+  quantity        Int
+  unitPrice       Decimal @map("unit_price") @db.Decimal(12, 2)
+  totalPrice      Decimal @map("total_price") @db.Decimal(14, 2)
+
+  // Relations
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  part          Part          @relation(fields: [partId], references: [id])
+
+  @@index([purchaseOrderId])
+  @@index([partId])
+  @@map("purchase_order_items")
+}
+
+model WorkOrder {
+  id            String    @id @default(uuid())
+  workOrderNumber String  @unique @map("work_order_number")
+  title         String
+  description   String?
+  priority      String    @default("medium") // low, medium, high, critical
+  status        String    @default("open") // open, in_progress, on_hold, completed, cancelled
+  assignedToId  String    @map("assigned_to_id")
+  equipmentId   String?   @map("equipment_id")
+  dueDate       DateTime? @map("due_date")
+  completedAt   DateTime? @map("completed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  assignedTo User            @relation(fields: [assignedToId], references: [id])
+  equipment  Equipment?      @relation(fields: [equipmentId], references: [id])
+  parts      WorkOrderPart[]
+
+  @@index([workOrderNumber])
+  @@index([status])
+  @@index([priority])
+  @@index([assignedToId])
+  @@index([dueDate])
+  @@map("work_orders")
+}
+
+model WorkOrderPart {
+  id          String @id @default(uuid())
+  workOrderId String @map("work_order_id")
+  partId      String @map("part_id")
+  quantity    Int
+
+  // Relations
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  part      Part      @relation(fields: [partId], references: [id])
+
+  @@index([workOrderId])
+  @@index([partId])
+  @@map("work_order_parts")
+}
+
+model Equipment {
+  id           String    @id @default(uuid())
+  assetTag     String    @unique @map("asset_tag")
+  name         String
+  description  String?
+  location     String?
+  status       String    @default("operational") // operational, maintenance, out_of_service, retired
+  manufacturer String?
+  modelNumber  String?   @map("model_number")
+  serialNumber String?   @map("serial_number") // Encrypted at app layer
+  purchaseDate DateTime? @map("purchase_date")
+  warrantyEnd  DateTime? @map("warranty_end")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  workOrders WorkOrder[]
+
+  @@index([assetTag])
+  @@index([status])
+  @@index([location])
+  @@map("equipment")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  action     String   // create, update, delete, login, logout, export
+  resource   String   // users, parts, purchase_orders, etc.
+  resourceId String?  @map("resource_id")
+  details    String?  // JSON string of change details
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([resource])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

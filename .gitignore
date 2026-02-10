@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.production
+*.log
+logs/
+coverage/
+.nyc_output/
+*.pem
+*.key
+*.crt
+*.p12
+.DS_Store
+Thumbs.db

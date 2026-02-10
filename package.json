@@ -1,0 +1,57 @@
+{
+  "name": "supplyline-mro-suite-v2",
+  "version": "2.0.0",
+  "description": "SupplyLine MRO Suite V2 - Maintenance, Repair & Operations Supply Chain Management",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "ts-node-dev --respawn src/server.ts",
+    "test": "jest --coverage",
+    "lint": "eslint src/ --ext .ts",
+    "audit:deps": "npm audit --production",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "helmet": "^8.0.0",
+    "cors": "^2.8.5",
+    "express-rate-limit": "^7.4.0",
+    "express-validator": "^7.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "bcrypt": "^5.1.1",
+    "prisma": "^5.20.0",
+    "@prisma/client": "^5.20.0",
+    "redis": "^4.7.0",
+    "ioredis": "^5.4.1",
+    "winston": "^3.14.0",
+    "compression": "^1.7.4",
+    "hpp": "^0.2.3",
+    "express-mongo-sanitize": "^2.2.0",
+    "dotenv": "^16.4.5",
+    "uuid": "^10.0.0",
+    "zod": "^3.23.8",
+    "crypto-js": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/cors": "^2.8.17",
+    "@types/bcrypt": "^5.0.2",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/compression": "^1.7.5",
+    "@types/hpp": "^0.2.6",
+    "@types/uuid": "^10.0.0",
+    "@types/node": "^22.7.0",
+    "typescript": "^5.6.0",
+    "ts-node-dev": "^2.0.0",
+    "jest": "^29.7.0",
+    "@types/jest": "^29.5.13",
+    "ts-jest": "^29.2.5",
+    "eslint": "^9.11.0",
+    "@typescript-eslint/eslint-plugin": "^8.7.0",
+    "@typescript-eslint/parser": "^8.7.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

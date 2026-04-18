@@ -1,8 +1,10 @@
 import express from 'express';
+import path from 'path';
 import { env } from './config/env';
 import { logger } from './utils/logger';
 import {
   helmetMiddleware,
+  staticPageHelmetMiddleware,
   corsMiddleware,
   apiRateLimiter,
   hppMiddleware,
@@ -38,6 +40,19 @@ app.get('/health', (_req, res) => {
 const apiPrefix = env.API_PREFIX;
 app.use(`${apiPrefix}/auth`, authRouter);
 app.use(`${apiPrefix}/parts`, partsRouter);
+
+// --- Static Login Page ---
+// The login prototype ships as HTML/JSX that relies on CDN-hosted React +
+// in-browser Babel, so it needs a relaxed CSP vs. the API defaults.
+const publicDir = path.resolve(__dirname, '..', 'public');
+app.use(
+  '/login',
+  staticPageHelmetMiddleware,
+  express.static(publicDir, { index: 'Login.html', extensions: ['html'] }),
+);
+app.get('/login', staticPageHelmetMiddleware, (_req, res) => {
+  res.sendFile(path.join(publicDir, 'Login.html'));
+});
 
 // --- 404 Handler ---
 app.use((_req, res) => {
